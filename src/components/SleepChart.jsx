@@ -14,7 +14,7 @@ const VIEWS = [
 
 // Sleep chunks as blocks on a timeline. Day shows one day's chunks up close;
 // Week and Month show one 24-hour row per day.
-export default function SleepChart({ sleep }) {
+export default function SleepChart({ sleep, addToday = true }) {
   const [view, setView] = useState('D')
   const [day, setDay] = useState(dayKey())
 
@@ -28,7 +28,7 @@ export default function SleepChart({ sleep }) {
         ))}
       </div>
       {view === 'D' ? (
-        <DayView sleep={sleep} day={day} setDay={setDay} />
+        <DayView sleep={sleep} day={day} setDay={setDay} addToday={addToday} />
       ) : (
         <RowsView
           sleep={sleep}
@@ -44,7 +44,8 @@ export default function SleepChart({ sleep }) {
   )
 }
 
-function DayView({ sleep, day, setDay }) {
+function DayView({ sleep, day, setDay, addToday }) {
+  const { deleteSleep } = useStore()
   const chunks = sleepForDay(sleep, day).sort((a, b) => new Date(a.start) - new Date(b.start))
   const [selId, setSelId] = useState(null)
   const selected = chunks.find((c) => c.id === selId) || chunks[chunks.length - 1]
@@ -85,16 +86,21 @@ function DayView({ sleep, day, setDay }) {
       </div>
 
       {chunks.length === 0 ? (
-        <NoSleepDay day={day} />
+        <NoSleepDay day={day} canAdd={addToday || !isToday} />
       ) : (
         <>
           <div className="sel-info">
-            <p className="sel-time">{timeLabel(selected.start)} – {timeLabel(selected.end)}</p>
+            <div className="sel-top">
+              <p className="sel-time">{timeLabel(selected.start)} – {timeLabel(selected.end)}</p>
+              <button className="link-btn remove-btn" onClick={() => (deleteSleep(selected.id), setSelId(null))}>
+                Remove
+              </button>
+            </div>
             <p className="sel-dur">{formatDuration(hoursBetween(selected.start, selected.end))}</p>
             <p className="muted">
               Total {formatDuration(totalHours(chunks))} in {chunks.length} {chunks.length === 1 ? 'chunk' : 'chunks'}
             </p>
-            <AddMore day={day} />
+            {(addToday || !isToday) && <AddMore day={day} />}
           </div>
 
           <div className="timeline">
@@ -121,7 +127,7 @@ function DayView({ sleep, day, setDay }) {
 }
 
 // A day with nothing logged: either you forgot, or you didn't sleep. Only you know which.
-function NoSleepDay({ day }) {
+function NoSleepDay({ day, canAdd = true }) {
   const { days, setNoSleep } = useStore()
   const marked = days[day]?.no_sleep
   const [adding, setAdding] = useState(false)
@@ -137,9 +143,11 @@ function NoSleepDay({ day }) {
     <div className="no-sleep-note">
       <p className="muted">No sleep logged for this day.</p>
       <div className="chip-row center-row">
-        <button className="btn-primary small" onClick={() => setAdding(true)}>
-          + Add sleep for this day
-        </button>
+        {canAdd && (
+          <button className="btn-primary small" onClick={() => setAdding(true)}>
+            + Add sleep for this day
+          </button>
+        )}
         <button className="btn-soft small" onClick={() => setNoSleep(day, true)}>
           I didn't sleep this day
         </button>

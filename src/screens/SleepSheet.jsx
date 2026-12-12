@@ -3,34 +3,17 @@ import Sheet from '../components/Sheet'
 import SleepChart from '../components/SleepChart'
 import SleepForm from '../components/SleepForm'
 import { useStore } from '../lib/store'
-import { dayKey, sleepForDay, totalHours, formatHours, timeLabel } from '../lib/dates'
+import { dayKey, sleepForDay } from '../lib/dates'
 
 export default function SleepSheet({ onClose }) {
-  const { sleep, deleteSleep, days, setNoSleep } = useStore()
+  const { sleep, days, setNoSleep } = useStore()
   const markedNoSleep = days[dayKey()]?.no_sleep
   const [adding, setAdding] = useState(false)
   const today = sleepForDay(sleep, dayKey()).sort((a, b) => new Date(a.start) - new Date(b.start))
 
   return (
     <Sheet title="Sleep" onClose={onClose}>
-      <SleepChart sleep={sleep} />
-
-      {today.length > 0 && (
-        <div className="list">
-          <p className="label">Today · {formatHours(totalHours(today))} in {today.length} {today.length === 1 ? 'chunk' : 'chunks'}</p>
-          {today.map((s) => (
-            <div key={s.id} className="row static">
-              <span className="row-emoji">🛌</span>
-              <span>
-                {timeLabel(s.start)} → {timeLabel(s.end)}
-              </span>
-              <button className="icon-btn" onClick={() => deleteSleep(s.id)} aria-label="Remove this sleep">
-                ✕
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
+      <SleepChart sleep={sleep} addToday={false} />
 
       {markedNoSleep && !adding && (
         <div className="no-sleep-note">
