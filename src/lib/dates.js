@@ -91,3 +91,11 @@ export function formatDuration(h) {
 export function weekdayShort(key) {
   return parseDay(key).toLocaleDateString('en-IN', { weekday: 'short' })
 }
+
+// Sleep for one day, with "no sleep" days counted as 0 and forgotten (blank) days left out.
+// Returns null for a blank day.
+export function sleepHoursOrNull(sleep, days, key) {
+  const h = totalHours(sleepForDay(sleep, key))
+  if (h > 0) return h
+  return days?.[key]?.no_sleep ? 0 : null
+}

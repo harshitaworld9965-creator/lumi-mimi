@@ -296,3 +296,12 @@ input, select { background: #fff; border: 1.5px solid var(--line); border-radius
   .hero { min-height: 340px; }
   .grid { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* No-sleep days and next-day sleep pieces */
+.row-track span.other-day { opacity: 0.4; }
+.no-sleep-note { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 10px 0; }
+.no-sleep-note p { font-weight: 600; }
+.tiny { font-size: 12px; }
+.rows-hint { margin-top: 8px; }
+.btn-soft.small { padding: 10px 18px; font-size: 14px; width: auto; }
+.center-btn { display: block; margin: 10px auto 0; }

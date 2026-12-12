@@ -87,7 +87,7 @@ export default function Calendar() {
         ) : (
           <p className="muted">A quiet day. That's okay.</p>
         )}
-        <p className="label">Sleep {selSleep.length > 0 && `· ${formatHours(totalHours(selSleep))}`}</p>
+        <p className="label">Sleep {selSleep.length > 0 ? `· ${formatHours(totalHours(selSleep))}` : days[selected]?.no_sleep ? '· no sleep 🌙' : ''}</p>
         <SleepStrip sleep={sleep} dayKey={selected} />
       </div>
     </div>

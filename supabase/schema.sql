@@ -17,6 +17,7 @@ create table if not exists day_entries (
   energy text check (energy in ('low', 'medium', 'high')),
   mood int check (mood between 1 and 5),
   done uuid[] not null default '{}',
+  no_sleep boolean,
   updated_at timestamptz not null default now(),
   primary key (user_id, day)
 );
@@ -39,3 +40,7 @@ create policy "own day entries" on day_entries
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "own sleep chunks" on sleep_chunks
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Added later: lets you mark a day as "I didn't sleep" (different from forgetting to log).
+-- Safe to run again.
+alter table day_entries add column if not exists no_sleep boolean;

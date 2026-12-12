@@ -67,7 +67,7 @@ export default function Today({ celebrate, goTo }) {
       <div className="grid">
         <Card color="c-peach" pose="mimi-tea" title="Self-care" tag={`${doneVisible} of ${visible.length}`} onClick={() => setOpen('care')} />
         <Card color="c-pink" pose="mimi-thinking" title="Mood" tag={mood ? `${mood.face} ${mood.label}` : 'Tap a face'} onClick={() => setOpen('mood')} />
-        <Card color="c-lilac" pose="lumi-sleepy" title="Sleep" tag={sleptToday.length ? formatHours(totalHours(sleptToday)) : 'Add'} onClick={() => setOpen('sleep')} />
+        <Card color="c-lilac" pose="lumi-sleepy" title="Sleep" tag={sleptToday.length ? formatHours(totalHours(sleptToday)) : day.no_sleep ? 'None 🌙' : 'Add'} onClick={() => setOpen('sleep')} />
         <Card color="c-butter" pose="mimi-cheering" title="Milestones" tag={`${allTimeDone} done`} onClick={() => goTo('milestones')} />
       </div>
       </div>

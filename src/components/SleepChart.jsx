@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import {
   addDays, dayKey, formatDuration, hoursBetween, lastNDays, parseDay, prettyDate, shortDate,
-  sleepForDay, timeLabel, totalHours, weekdayShort,
+  sleepForDay, sleepHoursOrNull, timeLabel, totalHours, weekdayShort,
 } from '../lib/dates'
+import { useStore } from '../lib/store'
 
 const VIEWS = [
   { id: 'D', label: 'Day' },
@@ -30,7 +31,7 @@ export default function SleepChart({ sleep }) {
       ) : (
         <RowsView
           sleep={sleep}
-          days={lastNDays(view === 'W' ? 7 : 30, day)}
+          days={lastNDays(view === 'W' ? 7 : 30)}
           thin={view === 'M'}
           openDay={(k) => {
             setDay(k)
@@ -83,7 +84,7 @@ function DayView({ sleep, day, setDay }) {
       </div>
 
       {chunks.length === 0 ? (
-        <p className="muted center">No sleep logged for this day.</p>
+        <NoSleepDay day={day} />
       ) : (
         <>
           <div className="sel-info">
@@ -117,32 +118,67 @@ function DayView({ sleep, day, setDay }) {
   )
 }
 
+// A day with nothing logged: either you forgot, or you didn't sleep. Only you know which.
+function NoSleepDay({ day }) {
+  const { days, setNoSleep } = useStore()
+  const marked = days[day]?.no_sleep
+  return marked ? (
+    <div className="no-sleep-note">
+      <p>🌙 Marked as no sleep</p>
+      <button className="link-btn" onClick={() => setNoSleep(day, false)}>
+        Undo
+      </button>
+    </div>
+  ) : (
+    <div className="no-sleep-note">
+      <p className="muted">No sleep logged for this day.</p>
+      <button className="btn-soft small" onClick={() => setNoSleep(day, true)}>
+        I didn't sleep this day
+      </button>
+      <p className="muted tiny">If you just forgot to log, leave it. Blank days don't count in the average.</p>
+    </div>
+  )
+}
+
 function RowsView({ sleep, days, thin, openDay }) {
-  const hoursList = days.map((k) => totalHours(sleepForDay(sleep, k)))
-  const logged = hoursList.filter((h) => h > 0)
-  const avg = logged.length ? logged.reduce((a, b) => a + b, 0) / logged.length : 0
+  const { days: entries } = useStore()
+  const hoursList = days.map((k) => sleepHoursOrNull(sleep, entries, k))
+  const counted = hoursList.filter((h) => h !== null)
+  const noSleepCount = counted.filter((h) => h === 0).length
+  const avg = counted.length ? counted.reduce((a, b) => a + b, 0) / counted.length : 0
+  const n = counted.length
 
   return (
     <>
       <p className="muted center">
-        {logged.length ? `About ${formatDuration(avg)} a day, on days you logged` : 'No sleep logged yet'}
+        {n
+          ? `About ${formatDuration(avg)} a day · from ${n} ${n === 1 ? 'day' : 'days'} logged${noSleepCount ? ` (${noSleepCount} with no sleep)` : ''}`
+          : 'No sleep logged yet'}
       </p>
       <div className={`rows ${thin ? 'thin' : ''}`}>
         {days.map((k, i) => {
           const start = parseDay(k).getTime()
           const end = start + 864e5
+          // Pieces of sleep that belong to another day (you woke up on a different day) show lighter.
           const segs = sleep
-            .map((s) => [Math.max(new Date(s.start).getTime(), start), Math.min(new Date(s.end).getTime(), end)])
+            .map((s) => [Math.max(new Date(s.start).getTime(), start), Math.min(new Date(s.end).getTime(), end), dayKey(s.end) !== k])
             .filter(([a, b]) => b > a)
           return (
             <button key={k} className="day-row" onClick={() => openDay(k)} aria-label={`Open ${prettyDate(k)}`}>
               <span className="row-label">{thin ? (i % 5 === 0 || i === days.length - 1 ? shortDate(k) : '') : weekdayShort(k)}</span>
               <span className="row-track">
-                {segs.map(([a, b], j) => (
-                  <span key={j} style={{ left: `${((a - start) / 864e5) * 100}%`, width: `${((b - a) / 864e5) * 100}%` }} />
+                {segs.map(([a, b, other], j) => (
+                  <span
+                    key={j}
+                    className={other ? 'other-day' : ''}
+                    title={other ? 'Counts for the next day (the day you woke up)' : undefined}
+                    style={{ left: `${((a - start) / 864e5) * 100}%`, width: `${((b - a) / 864e5) * 100}%` }}
+                  />
                 ))}
               </span>
-              <span className="row-total">{hoursList[i] ? formatDuration(hoursList[i]).replace(' min', 'm') : ''}</span>
+              <span className="row-total">
+                {hoursList[i] === 0 ? '🌙 none' : hoursList[i] ? formatDuration(hoursList[i]).replace(' min', 'm') : ''}
+              </span>
             </button>
           )
         })}
@@ -158,6 +194,17 @@ function RowsView({ sleep, days, thin, openDay }) {
         </span>
         <span />
       </div>
+      {segsHint(sleep, days) && (
+        <p className="muted tiny center rows-hint">Lighter bits count for the next day, the day you woke up.</p>
+      )}
     </>
   )
+}
+
+// Only show the "lighter bits" hint when there are some.
+function segsHint(sleep, days) {
+  return days.some((k) => {
+    const start = parseDay(k).getTime()
+    return sleep.some((s) => new Date(s.start).getTime() < start + 864e5 && new Date(s.end).getTime() > start && dayKey(s.end) !== k)
+  })
 }

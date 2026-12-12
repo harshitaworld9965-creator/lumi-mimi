@@ -5,7 +5,8 @@ import { useStore } from '../lib/store'
 import { dayKey, sleepForDay, totalHours, formatHours, timeLabel, toLocalInput, overlapsAny } from '../lib/dates'
 
 export default function SleepSheet({ onClose }) {
-  const { sleep, addSleep, deleteSleep } = useStore()
+  const { sleep, addSleep, deleteSleep, days, setNoSleep } = useStore()
+  const markedNoSleep = days[dayKey()]?.no_sleep
   const [adding, setAdding] = useState(false)
   const now = new Date()
   const [start, setStart] = useState(toLocalInput(new Date(now - 7 * 36e5)))
@@ -44,17 +45,32 @@ export default function SleepSheet({ onClose }) {
         </div>
       )}
 
+      {markedNoSleep && !adding && (
+        <div className="no-sleep-note">
+          <p>🌙 Today is marked as no sleep</p>
+          <button className="link-btn" onClick={() => setNoSleep(dayKey(), false)}>
+            Undo
+          </button>
+        </div>
+      )}
+
       {!adding ? (
         <>
           <p className="question">Did you sleep since last time?</p>
           <div className="pair">
             <button className="btn-soft" onClick={onClose}>
-              No
+              Not yet
             </button>
             <button className="btn-primary" onClick={() => setAdding(true)}>
               Yes
             </button>
           </div>
+          {today.length === 0 && !markedNoSleep && (
+            <button className="link-btn center-btn" onClick={() => setNoSleep(dayKey(), true)}>
+              I didn't sleep at all last night
+            </button>
+          )}
+          <p className="muted tiny center">Forgot to log a night? Tap Yes and pick that date.</p>
         </>
       ) : (
         <div className="form">

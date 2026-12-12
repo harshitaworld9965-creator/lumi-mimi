@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { supabase, hasSupabase } from './supabase'
 import { DEFAULT_ITEMS } from '../data/defaultRoutine'
+import { dayKey } from './dates'
 
 const LOCAL_KEY = 'lumi-mimi-v1'
 const StoreContext = createContext(null)
@@ -62,7 +63,7 @@ export function StoreProvider({ session, children }) {
       }
       const days = {}
       daysRes.data.forEach((d) => {
-        days[d.day] = { energy: d.energy, mood: d.mood, done: d.done || [] }
+        days[d.day] = { energy: d.energy, mood: d.mood, done: d.done || [], ...(d.no_sleep ? { no_sleep: true } : {}) }
       })
       const sleep = sleepRes.data.map((s) => ({ id: s.id, start: s.start_at, end: s.end_at }))
       setState({
@@ -114,9 +115,15 @@ export function StoreProvider({ session, children }) {
       const chunk = { id: crypto.randomUUID(), start: new Date(start).toISOString(), end: new Date(end).toISOString() }
       setState((s) => ({ ...s, sleep: [...s.sleep, chunk] }))
       remote((db) => db.from('sleep_chunks').insert({ id: chunk.id, user_id: userId, start_at: chunk.start, end_at: chunk.end }))
+      // Logging sleep for a day that was marked "no sleep" removes that mark.
+      const wokeOn = dayKey(chunk.end)
+      if (stateRef.current.days[wokeOn]?.no_sleep) updateDay(wokeOn, { no_sleep: false })
     },
-    [remote, userId]
+    [remote, userId, updateDay]
   )
+
+  // Mark (or unmark) a day as "I didn't sleep", which is different from forgetting to log.
+  const setNoSleep = useCallback((key, value) => updateDay(key, { no_sleep: value }), [updateDay])
 
   const deleteSleep = useCallback(
     (id) => {
@@ -177,6 +184,7 @@ export function StoreProvider({ session, children }) {
     activeItems,
     days: state.days,
     sleep: state.sleep,
+    setNoSleep,
     getDay,
     updateDay,
     toggleDone,
