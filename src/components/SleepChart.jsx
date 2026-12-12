@@ -4,6 +4,7 @@ import {
   sleepForDay, sleepHoursOrNull, timeLabel, totalHours, weekdayShort,
 } from '../lib/dates'
 import { useStore } from '../lib/store'
+import SleepForm from './SleepForm'
 
 const VIEWS = [
   { id: 'D', label: 'Day' },
@@ -93,6 +94,7 @@ function DayView({ sleep, day, setDay }) {
             <p className="muted">
               Total {formatDuration(totalHours(chunks))} in {chunks.length} {chunks.length === 1 ? 'chunk' : 'chunks'}
             </p>
+            <AddMore day={day} />
           </div>
 
           <div className="timeline">
@@ -122,6 +124,8 @@ function DayView({ sleep, day, setDay }) {
 function NoSleepDay({ day }) {
   const { days, setNoSleep } = useStore()
   const marked = days[day]?.no_sleep
+  const [adding, setAdding] = useState(false)
+  if (adding) return <SleepForm day={day} onDone={() => setAdding(false)} onCancel={() => setAdding(false)} />
   return marked ? (
     <div className="no-sleep-note">
       <p>🌙 Marked as no sleep</p>
@@ -132,9 +136,14 @@ function NoSleepDay({ day }) {
   ) : (
     <div className="no-sleep-note">
       <p className="muted">No sleep logged for this day.</p>
-      <button className="btn-soft small" onClick={() => setNoSleep(day, true)}>
-        I didn't sleep this day
-      </button>
+      <div className="chip-row center-row">
+        <button className="btn-primary small" onClick={() => setAdding(true)}>
+          + Add sleep for this day
+        </button>
+        <button className="btn-soft small" onClick={() => setNoSleep(day, true)}>
+          I didn't sleep this day
+        </button>
+      </div>
       <p className="muted tiny">If you just forgot to log, leave it. Blank days don't count in the average.</p>
     </div>
   )
@@ -207,4 +216,16 @@ function segsHint(sleep, days) {
     const start = parseDay(k).getTime()
     return sleep.some((s) => new Date(s.start).getTime() < start + 864e5 && new Date(s.end).getTime() > start && dayKey(s.end) !== k)
   })
+}
+
+// "+ Add another chunk" for a day that already has some sleep.
+function AddMore({ day }) {
+  const [adding, setAdding] = useState(false)
+  return adding ? (
+    <SleepForm day={day} onDone={() => setAdding(false)} onCancel={() => setAdding(false)} />
+  ) : (
+    <button className="link-btn add-more" onClick={() => setAdding(true)}>
+      + Add another chunk
+    </button>
+  )
 }

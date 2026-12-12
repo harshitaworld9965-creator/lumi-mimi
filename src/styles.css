@@ -305,3 +305,18 @@ input, select { background: #fff; border: 1.5px solid var(--line); border-radius
 .rows-hint { margin-top: 8px; }
 .btn-soft.small { padding: 10px 18px; font-size: 14px; width: auto; }
 .center-btn { display: block; margin: 10px auto 0; }
+
+/* Easier sleep logging */
+.sleep-form { margin-top: 8px; text-align: left; }
+.field { display: flex; flex-direction: column; gap: 8px; }
+.field-label { font-size: 14px; color: var(--brown-soft); font-weight: 700; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.center-row { justify-content: center; }
+.chip-btn { padding: 9px 15px; border-radius: 999px; background: var(--peach-soft); font-weight: 700; font-size: 14px; color: var(--brown-soft); }
+.chip-btn.on { background: var(--brown, #4a2a1d); color: #fff; }
+.time-pair { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 10px; }
+.time-pair .arrow { padding-bottom: 14px; color: var(--brown-soft); }
+.sleep-form input[type='time'], .sleep-form input[type='date'] { font-size: 18px; padding: 12px; }
+.sleep-summary { font-size: 14px; color: var(--brown-soft); text-align: center; }
+.btn-primary.small { padding: 10px 18px; font-size: 14px; width: auto; }
+.add-more { margin-top: 6px; }
