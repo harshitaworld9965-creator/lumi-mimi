@@ -67,15 +67,8 @@ export default function SleepForm({ day: fixedDay, onDone, onCancel }) {
       )}
 
       <div className="time-pair">
-        <label>
-          Fell asleep
-          <input type="time" value={from} onChange={(e) => (setFrom(e.target.value), setError(''))} />
-        </label>
-        <span className="arrow" aria-hidden="true">→</span>
-        <label>
-          Woke up
-          <input type="time" value={to} onChange={(e) => (setTo(e.target.value), setError(''))} />
-        </label>
+        <TimePick label="Fell asleep" value={from} onChange={(v) => (setFrom(v), setError(''))} />
+        <TimePick label="Woke up" value={to} onChange={(v) => (setTo(v), setError(''))} />
       </div>
 
       {from && to && (
@@ -84,6 +77,7 @@ export default function SleepForm({ day: fixedDay, onDone, onCancel }) {
           <b>{formatDuration(hours)}</b>
         </p>
       )}
+      {hours > 14 && !error && <p className="soft-warn">That's a long stretch. Double-check am / pm?</p>}
       {error && <p className="error">{error}</p>}
 
       <div className="pair">
@@ -92,6 +86,48 @@ export default function SleepForm({ day: fixedDay, onDone, onCancel }) {
         </button>
         <button className="btn-primary" onClick={save}>
           Save
+        </button>
+      </div>
+    </div>
+  )
+}
+
+// Hour + minutes + am/pm, so there's no 24-hour confusion. Stores "HH:MM" (24-hour) inside.
+function TimePick({ label, value, onChange }) {
+  const [h24, m] = value.split(':').map(Number)
+  const pm = h24 >= 12
+  const h12 = h24 % 12 || 12
+  const set = (h, min, isPm) => onChange(`${String((h % 12) + (isPm ? 12 : 0)).padStart(2, '0')}:${String(min).padStart(2, '0')}`)
+  const minutes = Array.from({ length: 12 }, (_, i) => i * 5)
+  if (!minutes.includes(m)) minutes.push(m)
+  minutes.sort((a, b) => a - b)
+
+  return (
+    <div className="time-pick" role="group" aria-label={label}>
+      <span className="field-label">{label}</span>
+      <div className="time-row">
+        <select value={h12} onChange={(e) => set(Number(e.target.value), m, pm)} aria-label={`${label} hour`}>
+          {Array.from({ length: 12 }, (_, i) => i + 1).map((h) => (
+            <option key={h} value={h}>
+              {h}
+            </option>
+          ))}
+        </select>
+        <span className="colon">:</span>
+        <select value={m} onChange={(e) => set(h12, Number(e.target.value), pm)} aria-label={`${label} minutes`}>
+          {minutes.map((x) => (
+            <option key={x} value={x}>
+              {String(x).padStart(2, '0')}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="ampm" role="radiogroup" aria-label={`${label} am or pm`}>
+        <button type="button" role="radio" aria-checked={!pm} className={!pm ? 'on' : ''} onClick={() => set(h12, m, false)}>
+          am
+        </button>
+        <button type="button" role="radio" aria-checked={pm} className={pm ? 'on' : ''} onClick={() => set(h12, m, true)}>
+          pm
         </button>
       </div>
     </div>
